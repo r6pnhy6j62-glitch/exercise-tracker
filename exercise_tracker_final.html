@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Exercise">
+<title>Exercise Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#f2f2f7}
+.app{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.hdr{background:#fff;padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e5ea}
+.hdr-sub{font-size:11px;color:#8e8e93;margin-bottom:2px}
+.hdr-title{font-size:20px;font-weight:600;color:#000}
+.mnav{display:flex;gap:6px}
+.mnav button{background:#f2f2f7;border:none;border-radius:8px;width:36px;height:36px;font-size:20px;cursor:pointer;color:#000}
+.mnav button:active{background:#e5e5ea}
+.tabbar{display:flex;background:#fff;border-bottom:1px solid #e5e5ea}
+.tb{flex:1;padding:10px 4px 8px;font-size:11px;border:none;background:transparent;cursor:pointer;color:#8e8e93;border-bottom:2px solid transparent;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tb svg{width:22px;height:22px}
+.tb.on{color:#5856d6;border-bottom-color:#5856d6}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:20px}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:8px}
+.chdr{text-align:center;font-size:10px;color:#8e8e93;padding:4px 0;font-weight:600}
+.cday{border-radius:8px;padding:4px 2px 5px;min-height:52px;cursor:pointer;border:1.5px solid transparent;display:flex;flex-direction:column;align-items:center;gap:1px;background:#fff}
+.cday:active{opacity:.7}
+.cday.med{background:#ede9fe}
+.cday.off{background:#fee2e2}
+.cday.tod{border-color:#5856d6}
+.cday.dim{background:#f2f2f7;opacity:.3;pointer-events:none}
+.dnum{font-size:12px;font-weight:600;color:#000}
+.dnum.pmed{color:#5b21b6}
+.dnum.poff{color:#dc2626}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:2px}
+.dot{width:5px;height:5px;border-radius:50%}
+.dlbl{font-size:7px;color:#6b7280;text-align:center;max-width:42px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:1px}
+.sumbar{display:flex;gap:6px;padding:8px}
+.scard{flex:1;background:#fff;border-radius:10px;padding:10px 6px;text-align:center}
+.sval{font-size:17px;font-weight:600}
+.slbl{font-size:9px;color:#8e8e93;margin-top:1px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:flex-end}
+.modal{background:#f2f2f7;border-radius:20px 20px 0 0;padding:20px 16px 44px;width:100%;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal-hdr{font-size:17px;font-weight:600;color:#000;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.modal-close{background:#e5e5ea;border:none;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;color:#555}
+.fg{margin-bottom:12px;background:#fff;border-radius:12px;padding:12px}
+.flbl{font-size:12px;font-weight:600;color:#8e8e93;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 14px;border-radius:20px;font-size:13px;border:1.5px solid #e5e5ea;background:#f2f2f7;cursor:pointer;color:#000;font-weight:500}
+.chip:active{opacity:.7}
+.chip.pu{background:#ede9fe;border-color:#7c3aed;color:#5b21b6}
+.chip.gn{background:#d1fae5;border-color:#059669;color:#065f46}
+.chip.bl{background:#dbeafe;border-color:#3b82f6;color:#1d4ed8}
+.chip.am{background:#fef3c7;border-color:#d97706;color:#92400e}
+.chip.gr{background:#f1f5f9;border-color:#64748b;color:#334155}
+.chip.rd{background:#fee2e2;border-color:#dc2626;color:#991b1b}
+.finput{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid #e5e5ea;background:#fff;font-size:15px;color:#000;font-family:inherit;display:block;margin-top:6px}
+.savebtn{width:100%;padding:14px;border-radius:12px;background:#5856d6;color:#fff;font-size:16px;font-weight:600;border:none;cursor:pointer;margin-top:8px;display:block}
+.savebtn:active{background:#4745b5}
+.stitle{font-size:20px;font-weight:600;color:#000;padding:14px 16px 8px;display:block}
+.logitem{background:#fff;border-radius:12px;padding:12px 14px;margin:0 8px 8px;cursor:pointer;display:block}
+.logitem:active{opacity:.7}
+.logdate{font-size:11px;color:#8e8e93;margin-bottom:4px}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:3px}
+.tag{font-size:11px;padding:3px 8px;border-radius:10px;font-weight:600}
+.planrow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:12px 14px;margin:0 8px 8px;cursor:pointer}
+.planrow:active{opacity:.7}
+.plan-dn{font-size:22px;font-weight:600;color:#5856d6;min-width:28px;text-align:center}
+.plan-day{font-size:10px;color:#8e8e93;text-align:center}
+.scards{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 8px 8px}
+.sc{background:#fff;border-radius:12px;padding:12px}
+.scv{font-size:22px;font-weight:600}
+.scl{font-size:11px;color:#8e8e93;margin-top:2px}
+.cbox{background:#fff;border-radius:12px;padding:12px;margin:0 8px 8px}
+.cbox h3{font-size:13px;font-weight:600;color:#000;margin-bottom:6px}
+.legrow{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.legitem{display:flex;align-items:center;gap:3px;font-size:10px;color:#6b7280}
+.legdot{width:8px;height:8px;border-radius:2px;display:inline-block}
+.ytbl{width:100%;border-collapse:collapse;font-size:11px}
+.ytbl th{padding:4px;color:#8e8e93;font-size:10px;font-weight:600;text-align:right}
+.ytbl th:first-child{text-align:left}
+.ytbl td{padding:4px;border-top:1px solid #f2f2f7;color:#000;text-align:right}
+.ytbl td:first-child{text-align:left;font-weight:600;color:#6b7280}
+.ytbl .hl td{font-size:9px;opacity:.55}
+.ytbl .cur td{color:#5856d6;font-weight:600}
+.empty{text-align:center;color:#8e8e93;padding:48px 20px;font-size:14px;line-height:1.7}
+.slbl2{font-size:11px;font-weight:600;color:#8e8e93;text-transform:uppercase;letter-spacing:.04em;padding:8px 16px 4px;display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <div>
+      <div class="hdr-sub">Exercise tracker</div>
+      <div class="hdr-title" id="ttl">May 2026</div>
+    </div>
+    <div class="mnav" id="mnav">
+      <button id="prevBtn">&#8249;</button>
+      <button id="nextBtn">&#8250;</button>
+    </div>
+  </div>
+  <div class="tabbar">
+    <button class="tb on" id="tab0" onclick="showTab('month',0)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Month
+    </button>
+    <button class="tb" id="tab1" onclick="showTab('log',1)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+      Log
+    </button>
+    <button class="tb" id="tab2" onclick="showTab('plan',2)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      Plan
+    </button>
+    <button class="tb" id="tab3" onclick="showTab('stats',3)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Stats
+    </button>
+  </div>
+  <div class="content" id="ct"></div>
+  <div class="modal-bg" id="mbg" style="display:none" onclick="if(event.target===this)closeMod()">
+    <div class="modal" id="mod"></div>
+  </div>
+</div>
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var WDAYS  = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+var curY = 2026, curM = 5, editKey = null, chipState = {};
+
+var annualData = [
+  {yr:2018,med:83,wo:45,ca:13,tot:58,mH:90,mL:71,wH:61,wL:33,cH:23,cL:6,tH:71,tL:40,su:null,sk:null},
+  {yr:2019,med:84,wo:45,ca:28,tot:73,mH:100,mL:63,wH:54,wL:40,cH:45,cL:13,tH:87,tL:58,su:null,sk:null},
+  {yr:2020,med:89,wo:44,ca:27,tot:71,mH:100,mL:77,wH:55,wL:35,cH:40,cL:6,tH:93,tL:58,su:null,sk:null},
+  {yr:2021,med:88,wo:43,ca:14,tot:57,mH:97,mL:77,wH:50,wL:35,cH:23,cL:0,tH:67,tL:48,su:null,sk:null},
+  {yr:2022,med:84,wo:43,ca:19,tot:62,mH:97,mL:65,wH:58,wL:23,cH:40,cL:6,tH:77,tL:39,su:null,sk:null},
+  {yr:2023,med:91,wo:32,ca:29,tot:61,mH:100,mL:87,wH:40,wL:19,cH:40,cL:18,tH:74,tL:42,su:null,sk:null},
+  {yr:2024,med:82,wo:41,ca:28,tot:69,mH:97,mL:47,wH:48,wL:24,cH:55,cL:13,tH:83,tL:57,su:3.4,sk:6},
+  {yr:2025,med:64,wo:44,ca:19,tot:63,mH:100,mL:61,wH:52,wL:40,cH:33,cL:10,tH:73,tL:58,su:2.4,sk:6}
+];
+
+var mo26base = [
+  {m:'Jan',med:74,wo:55,ca:16,tot:71,su:2,sk:2},
+  {m:'Feb',med:82,wo:46,ca:25,tot:71,su:2,sk:2},
+  {m:'Mar',med:48,wo:42,ca:13,tot:55,su:2,sk:2},
+  {m:'Apr',med:50,wo:33,ca:23,tot:57,su:2,sk:2}
+];
+
+// Seed: May 2026 from your spreadsheet. s=strength, m=meditation, o=other, n=notes, p=plan
+// IMPORTANT: p=plan field only. s and o are ONLY set when activity was actually done.
+var SEED = {
+  '2026-5-1':{s:'U',m:1,o:'',n:'',p:''},
+  '2026-5-2':{s:'',m:0,o:'Surf',n:'',p:''},
+  '2026-5-3':{s:'',m:0,o:'Surf',n:'',p:''},
+  '2026-5-4':{s:'',m:1,o:'Lcard',n:'',p:''},
+  '2026-5-5':{s:'ShArm',m:1,o:'',n:'',p:''},
+  '2026-5-6':{s:'',m:1,o:'',n:'',p:''},
+  '2026-5-7':{s:'',m:1,o:'Lcard',n:'Chiro',p:''},
+  '2026-5-8':{s:'U',m:1,o:'',n:'',p:''},
+  '2026-5-9':{s:'',m:0,o:'Phys/yard',n:'',p:''},
+  '2026-5-10':{s:'',m:1,o:'Yard',n:'',p:''},
+  '2026-5-11':{s:'',m:0,o:'',n:'',p:''},
+  '2026-5-12':{s:'U',m:1,o:'',n:'',p:''},
+  '2026-5-13':{s:'',m:0,o:'',n:'',p:''},
+  '2026-5-14':{s:'UL',m:0,o:'',n:'',p:''},
+  '2026-5-15':{s:'',m:1,o:'Lcard',n:'',p:''},
+  '2026-5-16':{s:'',m:0,o:'Surf',n:'',p:''},
+  '2026-5-17':{s:'UL',m:1,o:'',n:'',p:''},
+  '2026-5-18':{s:'',m:0,o:'',n:'Travel',p:''},
+  '2026-5-19':{s:'',m:0,o:'',n:'Travel',p:''},
+  '2026-5-20':{s:'U',m:0,o:'',n:'Travel',p:''},
+  '2026-5-21':{s:'',m:0,o:'',n:'Travel',p:''},
+  '2026-5-22':{s:'',m:0,o:'',n:'Travel',p:''},
+  '2026-5-23':{s:'U',m:0,o:'',n:'',p:''},
+  '2026-5-24':{s:'',m:1,o:'',n:'',p:''},
+  '2026-5-25':{s:'',m:0,o:'Lcard',n:'',p:''},
+  '2026-5-26':{s:'ShArm',m:0,o:'',n:'',p:''},
+  '2026-5-27':{s:'',m:0,o:'',n:'',p:''},
+  '2026-5-28':{s:'',m:0,o:'',n:'',p:'Lcard'},
+  '2026-5-29':{s:'',m:0,o:'',n:'',p:'U'},
+  '2026-5-30':{s:'',m:0,o:'',n:'',p:'Card'},
+  '2026-5-31':{s:'',m:0,o:'',n:'',p:'ShArm'}
+};
+
+var DB;
+try { DB = JSON.parse(localStorage.getItem('extrk1') || 'null') || SEED; }
+catch(e) { DB = SEED; }
+function saveDB() { try { localStorage.setItem('extrk1', JSON.stringify(DB)); } catch(e) {} }
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function dkey(y,m,d) { return y+'-'+m+'-'+d; }
+
+function getEntry(y,m,d) {
+  var k = dkey(y,m,d);
+  if (!DB[k]) DB[k] = {s:'',m:0,o:'',n:'',p:''};
+  return DB[k];
+}
+
+// Is this day IN THE FUTURE relative to today?
+function isFuture(y,m,d) {
+  var today = new Date();
+  var t = new Date(y, m-1, d);
+  var now = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return t > now;
+}
+
+function isCardio(e) {
+  var o = (e && e.o || '').toLowerCase();
+  return o.indexOf('card') >= 0;
+}
+
+function isOff(e) {
+  return !!(e && (e.o || '').indexOf('Off') >= 0);
+}
+
+function strLabel(s) {
+  return {U:'Upper', L:'Lower', UL:'Full (U/L)', ShArm:'Sh/Arm'}[s] || s;
+}
+
+function pct(n, d) { return d ? Math.round(n / d * 100) : 0; }
+
+// Safe element creation - no chained .style assignments
+function el(tag, cls) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  return e;
+}
+function txt(tag, cls, text) {
+  var e = el(tag, cls);
+  e.textContent = text;
+  return e;
+}
+function mkTag(text, bg, col) {
+  var s = el('span', 'tag');
+  s.style.background = bg;
+  s.style.color = col;
+  s.textContent = text;
+  return s;
+}
+function mkDot(col, border) {
+  var d = el('div', 'dot');
+  d.style.background = col;
+  if (border) d.style.border = border;
+  return d;
+}
+
+// ─── TAB SWITCHING ────────────────────────────────────────────────────────────
+function showTab(view, idx) {
+  for (var i = 0; i < 4; i++) document.getElementById('tab'+i).className = 'tb';
+  document.getElementById('tab'+idx).className = 'tb on';
+  document.getElementById('mnav').style.display = (view === 'month') ? 'flex' : 'none';
+  if (view === 'month') renderMonth();
+  else if (view === 'log') renderLog();
+  else if (view === 'plan') renderPlan();
+  else renderStats();
+}
+
+// ─── MONTH VIEW ───────────────────────────────────────────────────────────────
+function renderMonth() {
+  document.getElementById('ttl').textContent = MONTHS[curM-1] + ' ' + curY;
+  var ct = document.getElementById('ct');
+  ct.innerHTML = '';
+
+  var grid = el('div', 'cgrid');
+
+  // Day headers
+  var dayLetters = ['M','T','W','T','F','S','S'];
+  for (var i = 0; i < 7; i++) {
+    grid.appendChild(txt('div', 'chdr', dayLetters[i]));
+  }
+
+  var firstDay = new Date(curY, curM-1, 1);
+  var startDow = firstDay.getDay();
+  startDow = (startDow === 0) ? 6 : startDow - 1; // Mon=0
+  var daysInMonth = new Date(curY, curM, 0).getDate();
+  var prevMonthDays = new Date(curY, curM-1, 0).getDate();
+  var today = new Date();
+  var todayY = today.getFullYear();
+  var todayM = today.getMonth() + 1;
+  var todayD = today.getDate();
+
+  // Previous month padding
+  for (var i = 0; i < startDow; i++) {
+    var cell = el('div', 'cday dim');
+    var dn = txt('div', 'dnum', String(prevMonthDays - startDow + i + 1));
+    cell.appendChild(dn);
+    grid.appendChild(cell);
+  }
+
+  // Days of current month
+  for (var day = 1; day <= daysInMonth; day++) {
+    var e = getEntry(curY, curM, day);
+    var future = isFuture(curY, curM, day);
+    var isToday = (todayY === curY && todayM === curM && todayD === day);
+    var off = isOff(e);
+
+    // Class
+    var cls = 'cday';
+    if (e.m && !off && !future) cls += ' med';
+    if (off && !future) cls += ' off';
+    if (isToday) cls += ' tod';
+
+    var cell = el('div', cls);
+    (function(d) { cell.onclick = function() { editKey = dkey(curY, curM, d); openModal(curY, curM, d); }; })(day);
+
+    // Day number
+    var dn = txt('div', 'dnum', String(day));
+    if (off && !future) dn.className = 'dnum poff';
+    else if (e.m && !future) dn.className = 'dnum pmed';
+    cell.appendChild(dn);
+
+    // Dots — future days show plan dot only
+    var dots = el('div', 'dots');
+    if (future) {
+      var hasPlan = e.p || isOff(e);
+      if (hasPlan) dots.appendChild(mkDot('#c4b5fd', '1px solid #7c3aed'));
+    } else {
+      if (e.s) dots.appendChild(mkDot('#059669'));
+      var o = e.o || '';
+      if (o.toLowerCase().indexOf('surf') >= 0 || o.toLowerCase().indexOf('ski') >= 0) dots.appendChild(mkDot('#3b82f6'));
+      if (isCardio(e)) dots.appendChild(mkDot('#d97706'));
+      if (off) dots.appendChild(mkDot('#dc2626'));
+      if (!e.s && !e.o && e.p) dots.appendChild(mkDot('#c4b5fd', '1px solid #7c3aed'));
+    }
+    cell.appendChild(dots);
+
+    // Label
+    var lbl = '';
+    if (future) {
+      if (off) lbl = 'Off';
+      else if (e.p) lbl = e.p.split(',')[0].trim();
+    } else {
+      if (off) lbl = 'Off';
+      else if (e.s) lbl = e.s;
+      else if (e.o && e.o.length <= 7) lbl = e.o;
+      else if (!e.s && !e.o && e.p) lbl = '>' + e.p;
+    }
+    if (lbl) {
+      var lblEl = txt('div', 'dlbl', lbl);
+      cell.appendChild(lblEl);
+    }
+
+    grid.appendChild(cell);
+  }
+
+  // Next month padding
+  var used = startDow + daysInMonth;
+  var rem = 7 - (used % 7);
+  if (rem < 7) {
+    for (var i = 1; i <= rem; i++) {
+      var cell = el('div', 'cday dim');
+      var dn = txt('div', 'dnum', String(i));
+      cell.appendChild(dn);
+      grid.appendChild(cell);
+    }
+  }
+
+  ct.appendChild(grid);
+
+  // Summary bar — only count past/today days with actual logged activity
+  var statDays = (todayY === curY && todayM === curM) ? todayD : daysInMonth;
+  var medCt = 0, strCt = 0, surfCt = 0, cardCt = 0;
+  for (var d = 1; d <= statDays; d++) {
+    var e = DB[dkey(curY, curM, d)];
+    if (!e) continue;
+    if (e.m) medCt++;
+    if (e.s) strCt++;
+    if ((e.o || '').toLowerCase().indexOf('surf') >= 0) surfCt++;
+    if (isCardio(e)) cardCt++;
+  }
+
+  var sumbar = el('div', 'sumbar');
+  var stats = [
+    {v: pct(medCt, statDays) + '%', l: 'Meditation', c: '#5b21b6'},
+    {v: pct(strCt, statDays) + '%', l: 'Strength',   c: '#059669'},
+    {v: String(surfCt),             l: 'Surfs',       c: '#3b82f6'},
+    {v: String(cardCt),             l: 'Cardio',      c: '#d97706'}
+  ];
+  for (var i = 0; i < stats.length; i++) {
+    var sc = el('div', 'scard');
+    var sv = txt('div', 'sval', stats[i].v);
+    sv.style.color = stats[i].c;
+    var sl = txt('div', 'slbl', stats[i].l);
+    sc.appendChild(sv);
+    sc.appendChild(sl);
+    sumbar.appendChild(sc);
+  }
+  ct.appendChild(sumbar);
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function openModal(y, mo, d) {
+  var e = getEntry(y, mo, d);
+  chipState = {
+    med:     !!e.m,
+    U:       e.s === 'U',
+    L:       e.s === 'L',
+    UL:      e.s === 'UL',
+    ShArm:   e.s === 'ShArm',
+    Surf:    (e.o || '').indexOf('Surf') >= 0,
+    Lcard:   (e.o || '').indexOf('Lcard') >= 0,
+    Card:    (e.o || '').indexOf('Card') >= 0 && (e.o || '').indexOf('Lcard') < 0,
+    Ski:     (e.o || '').indexOf('Ski') >= 0,
+    Yard:    (e.o || '').indexOf('Yard') >= 0 && (e.o || '').indexOf('Phys') < 0,
+    PhysYard:(e.o || '').indexOf('Phys') >= 0,
+    Off:     (e.o || '').indexOf('Off') >= 0
+  };
+
+  var date = new Date(y, mo-1, d);
+  var dow = date.getDay();
+  var dayName = WDAYS[dow === 0 ? 6 : dow - 1];
+
+  var mod = document.getElementById('mod');
+  mod.innerHTML = '';
+
+  // Header
+  var hdr = el('div', 'modal-hdr');
+  hdr.appendChild(txt('span', null, dayName + ' ' + d + ' ' + MONTHS[mo-1]));
+  var cb = txt('button', 'modal-close', '✕');
+  cb.onclick = closeMod;
+  hdr.appendChild(cb);
+  mod.appendChild(hdr);
+
+  // Chip sections
+  var sections = [
+    { label: 'Meditation', chips: [
+      {id:'med', label:'Meditated', cl:'pu'}
+    ]},
+    { label: 'Strength workout', chips: [
+      {id:'U',     label:'Upper (U)',  cl:'gn'},
+      {id:'L',     label:'Lower (L)',  cl:'gn'},
+      {id:'UL',    label:'Full (U/L)', cl:'gn'},
+      {id:'ShArm', label:'Sh/Arm',     cl:'gn'}
+    ]},
+    { label: 'Other activity', chips: [
+      {id:'Surf',     label:'Surf',      cl:'bl'},
+      {id:'Lcard',    label:'Lcard',     cl:'am'},
+      {id:'Card',     label:'Cardio',    cl:'am'},
+      {id:'Ski',      label:'Ski',       cl:'bl'},
+      {id:'Yard',     label:'Yard work', cl:'gr'},
+      {id:'PhysYard', label:'Phys/yard', cl:'gr'},
+      {id:'Off',      label:'Off day',   cl:'rd'}
+    ]}
+  ];
+
+  for (var si = 0; si < sections.length; si++) {
+    var sec = sections[si];
+    var fg = el('div', 'fg');
+    fg.appendChild(txt('span', 'flbl', sec.label));
+    var row = el('div', 'chips');
+
+    for (var ci = 0; ci < sec.chips.length; ci++) {
+      (function(chip, allChips) {
+        var btn = txt('button', 'chip' + (chipState[chip.id] ? ' ' + chip.cl : ''), chip.label);
+        btn.id = 'chip-' + chip.id;
+        btn.onclick = function() {
+          var strGroup = ['U','L','UL','ShArm'];
+          if (strGroup.indexOf(chip.id) >= 0) {
+            var wasOn = chipState[chip.id];
+            for (var x = 0; x < strGroup.length; x++) chipState[strGroup[x]] = false;
+            chipState[chip.id] = !wasOn;
+          } else {
+            chipState[chip.id] = !chipState[chip.id];
+          }
+          // Update all chip buttons in this section
+          for (var x = 0; x < allChips.length; x++) {
+            var el2 = document.getElementById('chip-' + allChips[x].id);
+            if (el2) el2.className = 'chip' + (chipState[allChips[x].id] ? ' ' + allChips[x].cl : '');
+          }
+        };
+        row.appendChild(btn);
+      })(sec.chips[ci], sec.chips);
+    }
+
+    fg.appendChild(row);
+    mod.appendChild(fg);
+  }
+
+  // Notes input
+  var nfg = el('div', 'fg');
+  nfg.appendChild(txt('span', 'flbl', 'Notes'));
+  var ni = el('input', 'finput');
+  ni.type = 'text';
+  ni.id = 'inp-note';
+  ni.placeholder = 'Chiro, Travel, Workshop...';
+  ni.value = e.n || '';
+  nfg.appendChild(ni);
+  mod.appendChild(nfg);
+
+  // Plan ahead input
+  var pfg = el('div', 'fg');
+  pfg.appendChild(txt('span', 'flbl', 'Plan ahead'));
+  var pi = el('input', 'finput');
+  pi.type = 'text';
+  pi.id = 'inp-plan';
+  pi.placeholder = 'e.g. U, Lcard, Surf';
+  pi.value = e.p || '';
+  pfg.appendChild(pi);
+  mod.appendChild(pfg);
+
+  // Save button
+  var sb = txt('button', 'savebtn', 'Save');
+  sb.onclick = function() {
+    var strGroup = ['U','L','UL','ShArm'];
+    var s = '';
+    for (var x = 0; x < strGroup.length; x++) {
+      if (chipState[strGroup[x]]) { s = strGroup[x]; break; }
+    }
+    var othParts = [];
+    if (chipState.Off)      othParts.push('Off');
+    if (chipState.Surf)     othParts.push('Surf');
+    if (chipState.Ski)      othParts.push('Ski');
+    if (chipState.Lcard)    othParts.push('Lcard');
+    else if (chipState.Card) othParts.push('Card');
+    if (chipState.PhysYard) othParts.push('Phys/yard');
+    else if (chipState.Yard) othParts.push('Yard');
+
+    var noteEl = document.getElementById('inp-note');
+    var planEl = document.getElementById('inp-plan');
+    DB[editKey] = {
+      s: s,
+      m: chipState.med ? 1 : 0,
+      o: othParts.join(', '),
+      n: noteEl ? noteEl.value.trim() : '',
+      p: planEl ? planEl.value.trim() : ''
+    };
+    saveDB();
+    closeMod();
+    renderMonth();
+  };
+  mod.appendChild(sb);
+
+  document.getElementById('mbg').style.display = 'flex';
+}
+
+function closeMod() {
+  document.getElementById('mbg').style.display = 'none';
+  editKey = null;
+}
+
+// ─── LOG VIEW ─────────────────────────────────────────────────────────────────
+function renderLog() {
+  var ct = document.getElementById('ct');
+  ct.innerHTML = '';
+  ct.appendChild(txt('span', 'stitle', 'Activity log'));
+
+  var keys = Object.keys(DB).filter(function(k) {
+    var e = DB[k];
+    return e.s || e.o || e.m || e.n;
+  });
+  keys.sort(function(a, b) { return b > a ? 1 : -1; });
+
+  if (!keys.length) {
+    ct.appendChild(txt('div', 'empty', 'No activity yet.\nTap any day on the calendar to log.'));
+    return;
+  }
+
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    var e = DB[k];
+    var parts = k.split('-');
+    var y = +parts[0], mo = +parts[1], d = +parts[2];
+    var date = new Date(y, mo-1, d);
+    var dow = date.getDay();
+    var dayName = WDAYS[dow === 0 ? 6 : dow - 1];
+
+    var item = el('div', 'logitem');
+    item.appendChild(txt('div', 'logdate', dayName + ', ' + d + ' ' + MONTHS[mo-1] + ' ' + y));
+
+    var tags = el('div', 'tags');
+    if (isOff(e))  tags.appendChild(mkTag('Off day',    '#fee2e2', '#991b1b'));
+    if (e.m)       tags.appendChild(mkTag('Meditation', '#ede9fe', '#5b21b6'));
+    if (e.s)       tags.appendChild(mkTag(strLabel(e.s), '#d1fae5', '#065f46'));
+    if (e.o) {
+      var oParts = e.o.split(',');
+      for (var oi = 0; oi < oParts.length; oi++) {
+        var oo = oParts[oi].trim();
+        if (!oo || oo === 'Off') continue;
+        var isBlue = oo.toLowerCase().indexOf('surf') >= 0 || oo.toLowerCase().indexOf('ski') >= 0;
+        var bg, fc;
+        if (isBlue)             { bg = '#dbeafe'; fc = '#1d4ed8'; }
+        else if (isCardio({o:oo})) { bg = '#fef3c7'; fc = '#92400e'; }
+        else                    { bg = '#f1f5f9'; fc = '#334155'; }
+        tags.appendChild(mkTag(oo, bg, fc));
+      }
+    }
+    if (e.p) tags.appendChild(mkTag('Plan: ' + e.p, '#f0fdf4', '#166534'));
+    item.appendChild(tags);
+
+    if (e.n) {
+      var nn = txt('div', null, e.n);
+      nn.style.cssText = 'font-size:11px;color:#8e8e93;margin-top:2px';
+      item.appendChild(nn);
+    }
+
+    (function(y2, m2, d2) {
+      item.onclick = function() { showTab('month', 0); editKey = dkey(y2, m2, d2); openModal(y2, m2, d2); };
+    })(y, mo, d);
+
+    ct.appendChild(item);
+  }
+}
+
+// ─── PLAN VIEW ────────────────────────────────────────────────────────────────
+function renderPlan() {
+  var ct = document.getElementById('ct');
+  ct.innerHTML = '';
+  ct.appendChild(txt('span', 'stitle', 'Upcoming plan'));
+
+  var today = new Date();
+  var todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  var shown = 0;
+
+  for (var offset = 0; offset < 60; offset++) {
+    var dd = new Date(todayMidnight.getTime());
+    dd.setDate(todayMidnight.getDate() + offset);
+    var k = dkey(dd.getFullYear(), dd.getMonth() + 1, dd.getDate());
+    var e = DB[k];
+    if (!e) continue;
+    // Show in plan if: has plan text, OR is an Off day — and has no actual logged activity yet
+    var hasplan = e.p || isOff(e);
+    var hasActual = !!(e.s || (e.o && !isOff(e)));
+    if (!hasplan && !hasActual) continue;
+    // Only show future days, or today if it has a plan
+    var entryDate = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate());
+    if (entryDate < todayMidnight) continue;
+    shown++;
+
+    var dow = dd.getDay();
+    var dayName = WDAYS[dow === 0 ? 6 : dow - 1].slice(0, 3);
+    var dateNum = dd.getDate();
+    var mo = dd.getMonth() + 1;
+    var yr = dd.getFullYear();
+
+    var row = el('div', 'planrow');
+
+    var dateCol = el('div');
+    dateCol.style.cssText = 'text-align:center;min-width:32px';
+    var pdn = txt('div', 'plan-dn', String(dateNum));
+    var pdl = txt('div', 'plan-day', dayName);
+    dateCol.appendChild(pdn);
+    dateCol.appendChild(pdl);
+    row.appendChild(dateCol);
+
+    var inner = el('div');
+    inner.style.flex = '1';
+
+    var tags = el('div', 'tags');
+    if (isOff(e)) tags.appendChild(mkTag('Off day', '#fee2e2', '#991b1b'));
+    if (e.p) {
+      var pparts = e.p.split(',');
+      for (var pi = 0; pi < pparts.length; pi++) {
+        var pp = pparts[pi].trim();
+        if (!pp) continue;
+        var isBlue2 = pp.toLowerCase().indexOf('surf') >= 0 || pp.toLowerCase().indexOf('ski') >= 0;
+        var bg2, fc2;
+        if (isBlue2)                               { bg2 = '#dbeafe'; fc2 = '#1d4ed8'; }
+        else if (pp.toLowerCase().indexOf('card') >= 0) { bg2 = '#fef3c7'; fc2 = '#92400e'; }
+        else                                        { bg2 = '#d1fae5'; fc2 = '#065f46'; }
+        tags.appendChild(mkTag(pp, bg2, fc2));
+      }
+    }
+    if (hasActual && !isOff(e)) {
+      var doneBadge = mkTag('Done', '#f0fdf4', '#166534');
+      tags.appendChild(doneBadge);
+    }
+    inner.appendChild(tags);
+
+    if (e.n) {
+      var pn = txt('div', null, e.n);
+      pn.style.cssText = 'font-size:11px;color:#8e8e93;margin-top:3px';
+      inner.appendChild(pn);
+    }
+
+    row.appendChild(inner);
+
+    var arr = txt('span', null, '›');
+    arr.style.cssText = 'color:#c7c7cc;font-size:20px';
+    row.appendChild(arr);
+
+    (function(y3, m3, d3) {
+      row.onclick = function() { showTab('month', 0); editKey = dkey(y3, m3, d3); openModal(y3, m3, d3); };
+    })(yr, mo, dateNum);
+
+    ct.appendChild(row);
+  }
+
+  if (!shown) {
+    ct.appendChild(txt('div', 'empty', 'No upcoming plans.\nTap any future day on the calendar to plan ahead or mark as Off.'));
+  }
+}
+
+// ─── STATS VIEW ───────────────────────────────────────────────────────────────
+function calcMonthStats(y, m) {
+  var today = new Date();
+  var dim = new Date(y, m, 0).getDate();
+  // Only count up to today for current month; full month for past months
+  var maxDay = (today.getFullYear() === y && today.getMonth() + 1 === m) ? today.getDate() : dim;
+  var med = 0, s = 0, su = 0, sk = 0, ca = 0, act = 0;
+  for (var d = 1; d <= maxDay; d++) {
+    var e = DB[dkey(y, m, d)];
+    if (!e) continue;
+    if (e.m) med++;
+    if (e.s) s++;
+    if ((e.o || '').toLowerCase().indexOf('surf') >= 0) su++;
+    if ((e.o || '').toLowerCase().indexOf('ski') >= 0) sk++;
+    if (isCardio(e)) ca++;
+    if (e.s || (e.o && !isOff(e))) act++;
+  }
+  return {med: pct(med, maxDay), wo: pct(s, maxDay), ca: pct(ca, maxDay), tot: pct(act, maxDay), su: su, sk: sk, cnt: maxDay};
+}
+
+function svgBar(series, labels, colors, w, h) {
+  var pl = 32, pr = 8, pt = 10, pb = 28;
+  var cw = w - pl - pr, ch = h - pt - pb;
+  var n = labels.length, ns = series.length;
+  var gw = cw / n;
+  var bw = gw / (ns + 1) * 0.85;
+  var svg = '<svg width="100%" viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg">';
+  for (var yv = 0; yv <= 100; yv += 25) {
+    var yy = pt + ch - (ch * yv / 100);
+    svg += '<line x1="' + pl + '" y1="' + yy + '" x2="' + (pl + cw) + '" y2="' + yy + '" stroke="#e5e5ea" stroke-width="0.5"/>';
+    svg += '<text x="' + (pl - 4) + '" y="' + (yy + 3) + '" text-anchor="end" font-size="8" fill="#8e8e93">' + yv + '</text>';
+  }
+  for (var i = 0; i < n; i++) {
+    for (var j = 0; j < ns; j++) {
+      var x = pl + i * gw + (gw - bw * ns) / 2 + j * bw;
+      var val = series[j][i] || 0;
+      var bh = ch * val / 100;
+      var by = pt + ch - bh;
+      svg += '<rect x="' + x + '" y="' + by + '" width="' + bw + '" height="' + bh + '" fill="' + colors[j] + '" rx="2"/>';
+    }
+    var lx = pl + i * gw + gw / 2;
+    svg += '<text x="' + lx + '" y="' + (h - 6) + '" text-anchor="middle" font-size="9" fill="#8e8e93">' + labels[i] + '</text>';
+  }
+  svg += '</svg>';
+  return svg;
+}
+
+function svgLine(datasets, labels, w, h) {
+  var pl = 32, pr = 8, pt = 10, pb = 28;
+  var cw = w - pl - pr, ch = h - pt - pb;
+  var n = labels.length;
+  var svg = '<svg width="100%" viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg">';
+  for (var yv = 0; yv <= 100; yv += 25) {
+    var yy = pt + ch - (ch * yv / 100);
+    svg += '<line x1="' + pl + '" y1="' + yy + '" x2="' + (pl + cw) + '" y2="' + yy + '" stroke="#e5e5ea" stroke-width="0.5"/>';
+    svg += '<text x="' + (pl - 4) + '" y="' + (yy + 3) + '" text-anchor="end" font-size="8" fill="#8e8e93">' + yv + '</text>';
+  }
+  for (var di = 0; di < datasets.length; di++) {
+    var ds = datasets[di];
+    var pts = [];
+    for (var i = 0; i < n; i++) {
+      var x = pl + (n === 1 ? cw / 2 : cw / (n - 1) * i);
+      var yp = pt + ch - (ch * (ds.data[i] || 0) / 100);
+      pts.push(x + ',' + yp);
+    }
+    var da = ds.dash ? 'stroke-dasharray="' + ds.dash + '"' : '';
+    svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + ds.color + '" stroke-width="2" ' + da + '/>';
+    for (var i = 0; i < n; i++) {
+      var x = pl + (n === 1 ? cw / 2 : cw / (n - 1) * i);
+      var yp = pt + ch - (ch * (ds.data[i] || 0) / 100);
+      svg += '<circle cx="' + x + '" cy="' + yp + '" r="3" fill="' + ds.color + '"/>';
+    }
+  }
+  for (var i = 0; i < n; i++) {
+    var x = pl + (n === 1 ? cw / 2 : cw / (n - 1) * i);
+    svg += '<text x="' + x + '" y="' + (h - 6) + '" text-anchor="middle" font-size="8" fill="#8e8e93">' + labels[i] + '</text>';
+  }
+  svg += '</svg>';
+  return svg;
+}
+
+function renderStats() {
+  var ct = document.getElementById('ct');
+  ct.innerHTML = '';
+  ct.appendChild(txt('span', 'stitle', 'Progress'));
+
+  var curStats = calcMonthStats(curY, curM);
+  var mname = MONTHS[curM-1];
+
+  // Current month cards
+  var lbl1 = txt('span', 'slbl2', mname + ' ' + curY + ' to date');
+  ct.appendChild(lbl1);
+
+  var g1 = el('div', 'scards');
+  var cs1 = [
+    {v: curStats.med + '%', l: 'Meditation',  c: '#5b21b6'},
+    {v: curStats.wo  + '%', l: 'Strength W/O',c: '#059669'},
+    {v: curStats.ca  + '%', l: 'Cardio days', c: '#d97706'},
+    {v: curStats.tot + '%', l: 'Any activity', c: '#3b82f6'}
+  ];
+  for (var i = 0; i < cs1.length; i++) {
+    var sc = el('div', 'sc');
+    var sv = txt('div', 'scv', cs1[i].v);
+    sv.style.color = cs1[i].c;
+    sc.appendChild(sv);
+    sc.appendChild(txt('div', 'scl', cs1[i].l));
+    g1.appendChild(sc);
+  }
+  ct.appendChild(g1);
+
+  var g2 = el('div', 'scards');
+  var cs2 = [
+    {v: String(curStats.su), l: 'Surf sessions', c: '#3b82f6'},
+    {v: String(curStats.sk), l: 'Ski days',      c: '#3b82f6'}
+  ];
+  for (var i = 0; i < cs2.length; i++) {
+    var sc = el('div', 'sc');
+    var sv = txt('div', 'scv', cs2[i].v);
+    sv.style.color = cs2[i].c;
+    sc.appendChild(sv);
+    sc.appendChild(txt('div', 'scl', cs2[i].l));
+    g2.appendChild(sc);
+  }
+  ct.appendChild(g2);
+
+  // 2026 monthly bar chart
+  var may26 = calcMonthStats(2026, 5);
+  var mos = mo26base.concat([{m: 'May', med: may26.med, wo: may26.wo, ca: may26.ca, tot: may26.tot, su: may26.su, sk: may26.sk}]);
+
+  ct.appendChild(txt('span', 'slbl2', '2026 monthly trend'));
+
+  var legColors = [['#5856d6','Med'],['#059669','W/O'],['#d97706','Cardio'],['#3b82f6','Total']];
+  var legRow1 = el('div', 'legrow');
+  legRow1.style.padding = '0 8px 6px';
+  for (var i = 0; i < legColors.length; i++) {
+    var li = el('span', 'legitem');
+    var ld = el('span', 'legdot');
+    ld.style.background = legColors[i][0];
+    li.appendChild(ld);
+    li.appendChild(document.createTextNode(legColors[i][1]));
+    legRow1.appendChild(li);
+  }
+  ct.appendChild(legRow1);
+
+  var cb1 = el('div', 'cbox');
+  cb1.innerHTML = svgBar(
+    [mos.map(function(x){return x.med;}), mos.map(function(x){return x.wo;}), mos.map(function(x){return x.ca;}), mos.map(function(x){return x.tot;})],
+    mos.map(function(x){return x.m;}),
+    ['rgba(88,86,214,.85)', 'rgba(5,150,105,.85)', 'rgba(217,119,6,.85)', 'rgba(59,130,246,.45)'],
+    340, 190
+  );
+  ct.appendChild(cb1);
+
+  // Annual line chart
+  ct.appendChild(txt('span', 'slbl2', 'Annual averages 2018–2026'));
+
+  var legRow2 = el('div', 'legrow');
+  legRow2.style.padding = '0 8px 6px';
+  for (var i = 0; i < legColors.length; i++) {
+    var li = el('span', 'legitem');
+    var ld = el('span', 'legdot');
+    ld.style.background = legColors[i][0];
+    li.appendChild(ld);
+    li.appendChild(document.createTextNode(legColors[i][1]));
+    legRow2.appendChild(li);
+  }
+  ct.appendChild(legRow2);
+
+  var avg26 = {
+    med: Math.round(mos.reduce(function(a,x){return a+x.med;},0)/mos.length),
+    wo:  Math.round(mos.reduce(function(a,x){return a+x.wo;},0)/mos.length),
+    ca:  Math.round(mos.reduce(function(a,x){return a+x.ca;},0)/mos.length),
+    tot: Math.round(mos.reduce(function(a,x){return a+x.tot;},0)/mos.length)
+  };
+  var allYrs = annualData.concat([{yr:2026, med:avg26.med, wo:avg26.wo, ca:avg26.ca, tot:avg26.tot}]);
+
+  var cb2 = el('div', 'cbox');
+  cb2.innerHTML = svgLine(
+    [
+      {data: allYrs.map(function(r){return r.med;}), color:'#5856d6'},
+      {data: allYrs.map(function(r){return r.wo;}),  color:'#059669', dash:'4 3'},
+      {data: allYrs.map(function(r){return r.ca;}),  color:'#d97706', dash:'2 4'},
+      {data: allYrs.map(function(r){return r.tot;}), color:'#3b82f6'}
+    ],
+    allYrs.map(function(r){ return String(r.yr).slice(2); }),
+    340, 200
+  );
+  ct.appendChild(cb2);
+
+  // Year table
+  ct.appendChild(txt('span', 'slbl2', 'Year-by-year detail'));
+  var tw = el('div', 'cbox');
+  tw.style.overflowX = 'auto';
+
+  var tbl = el('table', 'ytbl');
+  var thead = el('thead');
+  var hrow = el('tr');
+  var hdrs = ['Year','Med','W/O','Cardio','Total','Surf','Ski'];
+  for (var i = 0; i < hdrs.length; i++) {
+    var th = txt('th', null, hdrs[i]);
+    if (i > 0) th.style.textAlign = 'right';
+    hrow.appendChild(th);
+  }
+  thead.appendChild(hrow);
+  tbl.appendChild(thead);
+
+  var tbody = el('tbody');
+  for (var i = 0; i < annualData.length; i++) {
+    var r = annualData[i];
+    var row = el('tr');
+    var vals = [r.yr, r.med+'%', r.wo+'%', r.ca+'%', r.tot+'%', r.su != null ? String(r.su) : '-', r.sk != null ? String(r.sk) : '-'];
+    for (var j = 0; j < vals.length; j++) {
+      var td = txt('td', null, String(vals[j]));
+      if (j > 0) td.style.textAlign = 'right';
+      row.appendChild(td);
+    }
+    tbody.appendChild(row);
+
+    var hlrow = el('tr', 'hl');
+    var hlvals = ['Hi/Lo', r.mH+'/'+r.mL, r.wH+'/'+r.wL, r.cH+'/'+r.cL, r.tH+'/'+r.tL, '', ''];
+    for (var j = 0; j < hlvals.length; j++) {
+      var td = txt('td', null, hlvals[j]);
+      if (j > 0) td.style.textAlign = 'right';
+      if (j === 0) td.style.paddingLeft = '8px';
+      hlrow.appendChild(td);
+    }
+    tbody.appendChild(hlrow);
+  }
+
+  // 2026 current year row
+  var cur26surf = mos.reduce(function(a, x) { return a + x.su; }, 0);
+  var cur26ski  = mos.reduce(function(a, x) { return a + x.sk; }, 0);
+  var currow = el('tr', 'cur');
+  var curvals = ['2026', avg26.med+'%', avg26.wo+'%', avg26.ca+'%', avg26.tot+'%', String(cur26surf), String(cur26ski)];
+  for (var j = 0; j < curvals.length; j++) {
+    var td = txt('td', null, curvals[j]);
+    if (j > 0) td.style.textAlign = 'right';
+    currow.appendChild(td);
+  }
+  tbody.appendChild(currow);
+  tbl.appendChild(tbody);
+  tw.appendChild(tbl);
+  ct.appendChild(tw);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.getElementById('prevBtn').onclick = function() {
+  curM--;
+  if (curM < 1) { curM = 12; curY--; }
+  renderMonth();
+};
+document.getElementById('nextBtn').onclick = function() {
+  curM++;
+  if (curM > 12) { curM = 1; curY++; }
+  renderMonth();
+};
+
+renderMonth();
+</script>
+</body>
+</html>
