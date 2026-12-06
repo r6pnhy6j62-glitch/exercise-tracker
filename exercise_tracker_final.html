@@ -93,7 +93,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;backgroun
   <div class="hdr">
     <div>
       <div class="hdr-sub">Exercise tracker</div>
-      <div class="hdr-title" id="ttl">May 2026</div>
+      <div class="hdr-title" id="ttl"></div>
     </div>
     <div class="mnav" id="mnav">
       <button id="prevBtn">&#8249;</button>
@@ -127,7 +127,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;backgroun
 // ─── DATA ────────────────────────────────────────────────────────────────────
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var WDAYS  = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-var curY = 2026, curM = 5, editKey = null, chipState = {};
+var _now = new Date();
+var curY = _now.getFullYear(), curM = _now.getMonth() + 1, editKey = null, chipState = {};
 
 var annualData = [
   {yr:2018,med:83,wo:45,ca:13,tot:58,mH:90,mL:71,wH:61,wL:33,cH:23,cL:6,tH:71,tL:40,su:null,sk:null},
@@ -206,8 +207,9 @@ function isFuture(y,m,d) {
 }
 
 function isCardio(e) {
+  // Cardio = Card/Lcard, plus surf, ski and yard work (incl. Phys/yard)
   var o = (e && e.o || '').toLowerCase();
-  return o.indexOf('card') >= 0;
+  return o.indexOf('card') >= 0 || o.indexOf('surf') >= 0 || o.indexOf('ski') >= 0 || o.indexOf('yard') >= 0;
 }
 
 function isOff(e) {
@@ -360,13 +362,14 @@ function renderMonth() {
 
   // Summary bar — only count past/today days with actual logged activity
   var statDays = (todayY === curY && todayM === curM) ? todayD : daysInMonth;
-  var medCt = 0, strCt = 0, surfCt = 0, cardCt = 0;
+  var medCt = 0, strCt = 0, surfCt = 0, skiCt = 0, cardCt = 0;
   for (var d = 1; d <= statDays; d++) {
     var e = DB[dkey(curY, curM, d)];
     if (!e) continue;
     if (e.m) medCt++;
     if (e.s) strCt++;
     if ((e.o || '').toLowerCase().indexOf('surf') >= 0) surfCt++;
+    if ((e.o || '').toLowerCase().indexOf('ski') >= 0) skiCt++;
     if (isCardio(e)) cardCt++;
   }
 
@@ -374,8 +377,8 @@ function renderMonth() {
   var stats = [
     {v: pct(medCt, statDays) + '%', l: 'Meditation', c: '#5b21b6'},
     {v: pct(strCt, statDays) + '%', l: 'Strength',   c: '#059669'},
-    {v: String(surfCt),             l: 'Surfs',       c: '#3b82f6'},
-    {v: String(cardCt),             l: 'Cardio',      c: '#d97706'}
+    {v: pct(cardCt, statDays) + '%', l: 'Cardio',      c: '#d97706'},
+    {v: String(surfCt + skiCt),     l: 'Surf + ski',  c: '#3b82f6'}
   ];
   for (var i = 0; i < stats.length; i++) {
     var sc = el('div', 'scard');
@@ -549,7 +552,8 @@ function renderLog() {
     var e = DB[k];
     return e.s || e.o || e.m || e.n;
   });
-  keys.sort(function(a, b) { return b > a ? 1 : -1; });
+  function keyNum(k) { var q = k.split('-'); return (+q[0]) * 10000 + (+q[1]) * 100 + (+q[2]); }
+  keys.sort(function(a, b) { return keyNum(b) - keyNum(a); });
 
   if (!keys.length) {
     ct.appendChild(txt('div', 'empty', 'No activity yet.\nTap any day on the calendar to log.'));
@@ -817,10 +821,19 @@ function renderStats() {
   ct.appendChild(g2);
 
   // 2026 monthly bar chart
-  var may26 = calcMonthStats(2026, 5);
-  var mos = mo26base.concat([{m: 'May', med: may26.med, wo: may26.wo, ca: may26.ca, tot: may26.tot, su: may26.su, sk: may26.sk}]);
+  // Only COMPLETED months (before the current calendar month) are included
+  var nowD = new Date();
+  var lastDone = (nowD.getFullYear() > 2026) ? 12 : (nowD.getFullYear() < 2026 ? 0 : nowD.getMonth()); // months finished
+  var mos = [];
+  for (var mi = 1; mi <= lastDone; mi++) {
+    if (mi <= mo26base.length) { mos.push(mo26base[mi-1]); }
+    else {
+      var ms = calcMonthStats(2026, mi);
+      mos.push({m: MONTHS[mi-1].slice(0,3), med: ms.med, wo: ms.wo, ca: ms.ca, tot: ms.tot, su: ms.su, sk: ms.sk});
+    }
+  }
 
-  ct.appendChild(txt('span', 'slbl2', '2026 monthly trend'));
+  ct.appendChild(txt('span', 'slbl2', '2026 monthly trend (completed months)'));
 
   var legColors = [['#5856d6','Med'],['#059669','W/O'],['#d97706','Cardio'],['#3b82f6','Total']];
   var legRow1 = el('div', 'legrow');
@@ -859,11 +872,12 @@ function renderStats() {
   }
   ct.appendChild(legRow2);
 
+  var nm = mos.length || 1;
   var avg26 = {
-    med: Math.round(mos.reduce(function(a,x){return a+x.med;},0)/mos.length),
-    wo:  Math.round(mos.reduce(function(a,x){return a+x.wo;},0)/mos.length),
-    ca:  Math.round(mos.reduce(function(a,x){return a+x.ca;},0)/mos.length),
-    tot: Math.round(mos.reduce(function(a,x){return a+x.tot;},0)/mos.length)
+    med: Math.round(mos.reduce(function(a,x){return a+x.med;},0)/nm),
+    wo:  Math.round(mos.reduce(function(a,x){return a+x.wo;},0)/nm),
+    ca:  Math.round(mos.reduce(function(a,x){return a+x.ca;},0)/nm),
+    tot: Math.round(mos.reduce(function(a,x){return a+x.tot;},0)/nm)
   };
   var allYrs = annualData.concat([{yr:2026, med:avg26.med, wo:avg26.wo, ca:avg26.ca, tot:avg26.tot}]);
 
@@ -934,6 +948,63 @@ function renderStats() {
   tbl.appendChild(tbody);
   tw.appendChild(tbl);
   ct.appendChild(tw);
+
+  // Backup
+  ct.appendChild(txt('span', 'slbl2', 'Backup'));
+  var bb = el('div', 'cbox');
+  var bt = txt('div', null, 'Save a copy of all your logged days, or restore from one.');
+  bt.style.cssText = 'font-size:12px;color:#6b7280;margin-bottom:8px';
+  bb.appendChild(bt);
+  var ta = el('textarea', 'finput');
+  ta.id = 'bk-text';
+  ta.rows = 5;
+  ta.style.fontSize = '11px';
+  ta.placeholder = 'Backup text appears here. To restore, paste a backup here and tap Restore.';
+  bb.appendChild(ta);
+  var msg = txt('div', null, '');
+  msg.style.cssText = 'font-size:12px;color:#059669;margin-top:6px';
+  bb.appendChild(msg);
+
+  var b1 = txt('button', 'savebtn', 'Export backup');
+  b1.onclick = function() {
+    var out = {};
+    for (var k in DB) { var v = DB[k]; if (v && (v.s || v.m || v.o || v.n || v.p)) out[k] = v; }
+    var json = JSON.stringify(out);
+    ta.value = json;
+    try {
+      var blob = new Blob([json], {type: 'application/json'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'exercise-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (err) {}
+    ta.focus(); ta.select();
+    var copied = false;
+    try { copied = document.execCommand('copy'); } catch (err) {}
+    msg.style.color = '#059669';
+    msg.textContent = Object.keys(out).length + ' days exported' + (copied ? ' and copied. Paste it into a note or message.' : '. Select the text above and copy it.');
+  };
+  bb.appendChild(b1);
+
+  var b2 = txt('button', 'savebtn', 'Restore from pasted backup');
+  b2.style.background = '#8e8e93';
+  b2.onclick = function() {
+    try {
+      var obj = JSON.parse(ta.value);
+      var n = 0;
+      for (var k in obj) { if (/^\d+-\d+-\d+$/.test(k)) { DB[k] = obj[k]; n++; } }
+      saveDB();
+      msg.style.color = '#059669';
+      msg.textContent = n + ' days restored.';
+    } catch (err) {
+      msg.style.color = '#dc2626';
+      msg.textContent = 'That text is not a valid backup.';
+    }
+  };
+  bb.appendChild(b2);
+  ct.appendChild(bb);
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
@@ -949,6 +1020,18 @@ document.getElementById('nextBtn').onclick = function() {
 };
 
 renderMonth();
+
+// If the app stays open overnight / in the background, jump back to the current month on return
+var _lastDay = new Date().toDateString();
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState !== 'visible') return;
+  var t = new Date();
+  if (t.toDateString() === _lastDay) return;
+  _lastDay = t.toDateString();
+  if (document.getElementById('mbg').style.display === 'flex') return;
+  curY = t.getFullYear(); curM = t.getMonth() + 1;
+  showTab('month', 0);
+});
 </script>
 </body>
 </html>
